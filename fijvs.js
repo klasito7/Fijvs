@@ -90,14 +90,20 @@
   }
 
   /* ---------- pantalla Picks ---------- */
-  const COMPS = [/trofeo de campeones|supercopa|recopa/i, /liga profesional|copa argentina/i, /libertadores|sudamericana/i, /^(uefa )?champions league$/i, /^premier league$/i, /^la ?liga( ea sports)?$/i, /^serie a$/i, /^bundesliga$/i, /^nba/i];
-  const GR = /river|boca|racing|independiente|san lorenzo|real madrid|barcelona|atl[eé]tico de madrid|liverpool|arsenal|chelsea|manchester|tottenham|bayern|dortmund|juventus|\binter\b|milan|napoli|roma|paris|lakers|celtics|warriors|knicks|thunder|spurs|nuggets/i;
-  const peso = x => { const i = COMPS.findIndex(r => r.test(x.comp)); return i < 0 || /femen/i.test(x.comp) ? 0 : 12 - i + (GR.test(x.home) ? 5 : 0) + (GR.test(x.away) ? 5 : 0); };
+  // Destacados: cuánto pesa la competencia + 5 por cada equipo grande. Entra lo que suma 9 o más.
+  const COMPS = [[/trofeo de campeones|super ?cop|recopa|intercontinental|mundial|eliminatoria|copa am[eé]rica|euroc/i, 12], [/^mls$|superclasico/i, 9], [/liga profesional|torneo (apertura|clausura)|copa argentina|libertadores|sudamericana|champions league|^premier league$|^la ?liga|^serie a( italiana)?$|^bundesliga$/i, 6], [/^nba\b/i, 4], [/europa league|conference league|copa del rey|carabao|fa cup|coppa|pokal|copa de|ligue 1|superliga|liga portuguesa|eredivisie|pro league|brasil|liga mx/i, 4]];
+  const GR = /river plate|boca juniors|racing club|racing avellaneda|\bindependiente\b|san lorenzo|v[eé]lez|real madrid|barcelona(?! sc)|atl[eé]tico (de )?madrid|liverpool|\barsenal\b(?! sarand)|chelsea|manchester|man (city|utd|united)|tottenham|bayern|dortmund|leverkusen|juventus|\binter\b(?! club)|\bmilan\b|napoli|\broma\b|paris|\bpsg\b|marsella|marseille|benfica|\bporto\b|sporting (cp|lisboa|de portugal)|\bajax\b|\bpsv\b|feyenoord|galatasaray|fenerbah|besikta|olympiacos|al nassr|al hilal|flamengo|palmeiras|lakers|celtics|warriors|knicks|thunder|spurs$|nuggets|cavaliers|timberwolves/i;
+  const peso = x => (COMPS.find(r => r[0].test(x.comp))?.[1] || 0) + (COMPS.some(r => r[0].test(x.comp)) ? (GR.test(x.home) ? 5 : 0) + (GR.test(x.away) ? 5 : 0) : 0);
+  function destacar(L) {
+    const o = [...L].sort((a, b) => peso(b) - peso(a)), r = []; let nba = 0;
+    for (const x of o) { if (r.length >= 8 || peso(x) < (r.length < 3 ? 6 : 9)) break; if (x.sport === 'baloncesto' && ++nba > 3) continue; r.push(x); }
+    return r.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  }
   function jugar() {
     if (!ag) return `<div class="vac">${err ? `No pude cargar los partidos (${esc(err)}).<br><button data-rec>Probar de nuevo</button>` : 'Cargando los partidos…'}</div>`;
     const T = todos(), dias = [...new Set(T.map(x => F.day(x.start)))].sort().filter(d => d >= F.day(Date.now() - 864e5)); if (!dias.includes(hoy())) dias.push(hoy()); dias.sort(); if (!dias.includes(dia)) dia = hoy();
     const L = T.filter(x => F.day(x.start) === dia).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)), mio = L.filter(F.esFav);
-    const des = L.filter(x => !mio.includes(x) && peso(x) >= 8).sort((a, b) => peso(b) - peso(a)).slice(0, 4).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)), P = F.load().p;
+    const des = destacar(L.filter(x => !mio.includes(x))), P = F.load().p;
     const bol = l => `<div class="bol">${l.map(x => renglon(part(x))).join('')}</div>`, by = {};
     L.filter(x => !mio.includes(x) && !des.includes(x)).forEach(x => (by[x.comp] = by[x.comp] || []).push(x));
     const prox = !mio.length && dia === hoy() ? T.filter(x => F.esFav(x) && Date.parse(x.start) > Date.now()).slice(0, 1) : [];
