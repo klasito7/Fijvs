@@ -24,14 +24,15 @@
   function renglon(g, ya) {
     const p0 = F.load().p[g.id], p = F.vivo(p0) ? p0 : null, r = p?.r, c = cerrado(g), e = g.e, oculto = noSp.has(g.id) && !verR.has(g.id) && c, viv = e?.state === 'in', fin = r && !r.nul || e?.state === 'post' && !e.nul;
     const sc = oculto ? null : r && !r.nul ? [r.hs, r.as] : e && e.state !== 'pre' && !e.nul ? [e.hs, e.as] : null, real = fin && sc ? (sc[0] > sc[1] ? 'h' : sc[0] < sc[1] ? 'a' : 'd') : '';
-    const eq = (n, t, s) => `<div class="eq">${t?.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<span>${esc(n)}</span>${sc ? `<b>${s}</b>` : ''}</div>`;
+    const eq = (n, t, s) => `<div class="eq"><span>${esc(n)}</span>${sc ? `<b>${s}</b>` : ''}</div>`;
+    const sig = n => F.nrm(n).replace(/^(club|atletico|deportivo|fc|cf|ca|real) /, '').slice(0, 3).toUpperCase(), esc1 = (t, n) => `${t?.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<small>${esc(t?.abr || sig(n))}</small>`;
     const caja = (k, l, n) => { const x = p?.w === k; return `<button class="ca ${x ? 'x' : ''} ${ya === k ? 'ya' : ''} ${x && real === k ? 'si' : ''}" data-w="${k}" aria-pressed="${x}" aria-label="${esc(n)}" ${c ? 'disabled' : ''}>${l}${X}</button>`; };
     const s = p && !oculto && F.score(p), op = abiertos.has(g.id), ext = [];
     if (p?.hs != null) ext.push(`${p.hs}-${p.as}`); if (p?.m) ext.push({ aj:'ajustado', co:'cómodo', pa:'paliza' }[p.m]); [p?.s, p?.ph, p?.pa].forEach(k => k && ext.push(k.name));
     const manual = p && !p.p && !r && Date.now() > Date.parse(g.date) + 100 * 60e3;
     return `<div class="pt" data-g="${esc(g.id)}"><div class="ren"><div class="hr ${viv && !oculto ? 'viv' : ''}">${F.hour(g.date)}<small>${tab === 'mios' ? new Date(g.date).toLocaleDateString('es-AR', { day:'numeric', month:'numeric', timeZone:F.TZ }).replace('-', '/') + ' ' : ''}${r?.nul || e?.nul ? 'Suspendido' : oculto ? 'Tapado' : viv ? esc(e.reloj) : fin ? 'Final' : c ? 'Cerrado' : ''}</small></div>
       <div>${eq(g.h, e?.h, sc?.[0])}${eq(g.a, e?.a, sc?.[1])}</div>
-      <div class="cas">${caja('h', 'L', 'Gana ' + g.h)}${g.sp === 'futbol' ? caja('d', 'E', 'Empate') : ''}${caja('a', 'V', 'Gana ' + g.a)}</div></div>
+      <div class="cas">${caja('h', esc1(e?.h, g.h), 'Gana ' + g.h)}${g.sp === 'futbol' ? caja('d', '<small class="em">Empate</small>', 'Empate') : ''}${caja('a', esc1(e?.a, g.a), 'Gana ' + g.a)}</div></div>
       <div class="pie"><button class="ab" data-ab aria-expanded="${op}">${op ? 'Cerrar' : c ? 'Ver estadísticas' : g.sp === 'futbol' ? 'Resultado, goles y datos' : 'Diferencia, goleador y datos'}</button>${ext.length ? `<span>${ext.map(esc).join(', ')}</span>` : ''}${s ? `<b>${s.n === 1 ? '1 punto' : s.n + ' puntos'}</b>` : ''}${oculto ? '<button class="ab" data-ver>Ver resultado</button>' : ''}${manual ? '<button class="ab" data-man>Cargar resultado</button>' : ''}</div>
       ${op ? `<div class="mas">${detalle(g, p, c, s, oculto)}</div>` : ''}</div>`;
   }
@@ -121,7 +122,7 @@
       ${W.length ? `<h2>Tu ojo</h2><table class="ta"><tr><th>Ganador o empate</th><th>Aciertos</th><th></th></tr>${fila('Todo', W)}${fila('NBA', W.filter(p => p.sp === 'baloncesto'))}${fila('Fútbol', W.filter(p => p.sp === 'futbol'))}${fila('Cuando juegan los tuyos', W.filter(F.esFav))}</table>` : ''}
       ${esp.length ? `<h2>Sin terminar</h2><div class="bol">${esp.slice(0, 40).map(p => renglon(asG(p))).join('')}</div>` : ''}
       ${J.length ? `<h2>Terminados</h2><div class="bol">${J.slice(0, 40).map(p => renglon(asG(p))).join('')}</div>` : ''}
-      <section class="fin"><h2>Cómo se suma</h2><p class="mu">Ganador o empate: ${F.PTS.gana} punto. Fútbol: resultado exacto, ${F.PTS.exacto} en total; cada goleador, ${F.PTS.gol}. NBA: acertar la diferencia, ${F.PTS.margen} más; goleador del partido, ${F.PTS.goleador}. Los picks se cierran cuando arranca el partido. En fútbol vale el resultado con alargue; si define por penales, cuenta como empate. No jugar un día no resta nada.</p></section>`;
+      <section class="fin"><h2>Cómo se suma</h2><p class="mu">Tocá el escudo del que creés que gana. Ganador o empate: ${F.PTS.gana} punto. Fútbol: resultado exacto, ${F.PTS.exacto} en total; cada goleador, ${F.PTS.gol}. NBA: acertar la diferencia, ${F.PTS.margen} más; goleador del partido, ${F.PTS.goleador}. Los picks se cierran cuando arranca el partido. En fútbol vale el resultado con alargue; si define por penales, cuenta como empate. No jugar un día no resta nada.</p></section>`;
   }
 
   /* ---------- dibujar y tocar ---------- */
